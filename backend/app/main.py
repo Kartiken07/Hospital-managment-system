@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+import os
 
 from .config import settings
 from .database import engine, Base
@@ -7,6 +8,17 @@ from .routers import auth, patients, doctors, staff, appointments, prescriptions
 
 # Create all tables
 Base.metadata.create_all(bind=engine)
+
+# Seed database on first startup (only if empty)
+def seed_if_empty():
+    from sqlalchemy.orm import Session
+    from .models import Doctor
+    with Session(engine) as session:
+        if session.query(Doctor).count() == 0:
+            import subprocess, sys
+            subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "..", "seed.py")])
+
+seed_if_empty()
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
